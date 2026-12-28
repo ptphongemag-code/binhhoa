@@ -4,3 +4,4 @@ src/st/
 src/v.html
 src/m.wav
 .env*
+__pycache__/

@@ -1,2 +1,24 @@
-const{chromium}=require('playwright'),fs=require('fs');(async()=>{const full=process.argv[2]=='full';const ts=full?[...Array(1086).keys()].map(i=>i/30):[4,7.6,9,12.6,14,17.6,19,22.7];const d=full?'fr':'st';fs.rmSync(d,{recursive:true,force:true});fs.mkdirSync(d);const b=await chromium.launch();
-await Promise.all([0,1,2,3,4,5].map(async k=>{const p=await b.newPage({viewport:{width:1080,height:1920}});await p.goto('file://'+__dirname+'/v.html');await p.evaluate(()=>document.fonts.ready);for(let i=k;i<ts.length;i+=6){await p.evaluate(t=>{seek(t);return new Promise(r=>requestAnimationFrame(()=>r()))},ts[i]);await p.screenshot({path:`${d}/${String(i).padStart(4,'0')}.jpg`,type:'jpeg',quality:95})}}));await b.close()})()
+// Chụp từng khung hình của v.html.
+//   node render-video.js            -> fr/ (toàn bộ, 30 khung/giây)
+//   node render-video.js 2.5 9 ...  -> st/ (xem thử vài giây)
+const { chromium } = require('playwright'), fs = require('fs');
+const PAGES = 6;
+(async () => {
+  const picks = process.argv.slice(2).map(Number), dir = picks.length ? 'st' : 'fr';
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir);
+  const browser = await chromium.launch();
+  await Promise.all([...Array(PAGES).keys()].map(async k => {
+    const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
+    await page.goto('file://' + __dirname + '/v.html');
+    const end = await page.evaluate(() => document.fonts.ready.then(() => END));
+    const cdp = await page.context().newCDPSession(page);
+    const times = picks.length ? picks : [...Array(Math.round(end * 30)).keys()].map(i => i / 30);
+    for (let i = k; i < times.length; i += PAGES) {
+      await page.evaluate(t => { seek(t); return new Promise(r => requestAnimationFrame(() => r())); }, times[i]);
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 95, optimizeForSpeed: true });
+      fs.writeFileSync(`${dir}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(shot.data, 'base64'));
+    }
+  }));
+  await browser.close();
+})();
