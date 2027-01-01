@@ -1,0 +1,7 @@
+node_modules/
+src/fr/
+src/st/
+src/v.html
+src/m.wav
+.env*
+__pycache__/

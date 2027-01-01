@@ -1,0 +1,7 @@
+{
+  "name": "tgdd-binh-hoa",
+  "private": true,
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.1"
+  }
+}
